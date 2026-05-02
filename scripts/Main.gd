@@ -708,6 +708,50 @@ func _check_game_end() -> bool:
 	return false
 
 
+func toggle_deck_list() -> void:
+	show_deck_list = not show_deck_list
+	deck_list_label.visible = show_deck_list
+	if show_deck_list:
+		deck_list_button.text = "隐藏牌组"
+		_update_deck_list_display()
+	else:
+		deck_list_button.text = "查看牌组"
+
+
+func _update_deck_list_display() -> void:
+	var total_cards: int = deck.size() + hand.size() + played.size() + discard.size()
+	var text: String = "[b]牌量统计：[/b] 牌库 %d｜手牌 %d｜出牌区 %d｜弃牌 %d｜总计 %d\n\n" % [
+		deck.size(), hand.size(), played.size(), discard.size(), total_cards
+	]
+	
+	text += "[b]当前牌组（%d张）：[/b]\n" % total_cards
+	
+	# 合并所有牌并按类型分组
+	var all_cards: Array[Dictionary] = []
+	all_cards.append_array(deck)
+	all_cards.append_array(hand)
+	all_cards.append_array(played)
+	all_cards.append_array(discard)
+	
+	var cards_by_type: Dictionary = {}
+	for card in all_cards:
+		var card_type: String = card["type"]
+		if not cards_by_type.has(card_type):
+			cards_by_type[card_type] = []
+		cards_by_type[card_type].append(card)
+	
+	# 按类型显示
+	for card_type in cards_by_type.keys():
+		text += "\n[%s]\n" % card_type
+		var type_cards: Array = cards_by_type[card_type]
+		var card_names: Array[String] = []
+		for card in type_cards:
+			card_names.append(card["name"])
+		text += "  " + "、".join(card_names) + "\n"
+	
+	deck_list_label.text = text
+
+
 func _refresh_ui() -> void:
 	status_label.text = "第%d年 / %d年    钱：%d    健康：%d    幸福：%d    职位：%s    年薪：%d" % [
 		year,
@@ -730,6 +774,8 @@ func _refresh_ui() -> void:
 	_refresh_event_buttons()
 	_render_cards(hand_box, hand, true)
 	_render_cards(played_box, played, false)
+	if show_deck_list:
+		_update_deck_list_display()
 
 
 func _get_preview_text() -> String:
